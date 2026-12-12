@@ -1,0 +1,15 @@
+# Build outputs
+bin/
+obj/
+dist/
+node_modules/
+*.dll
+*.pdb
+recorder/wbrec
+recorder/wbinput
+
+# Runtime outputs
+out/
+
+# OS & editor files
+.DS_Store
