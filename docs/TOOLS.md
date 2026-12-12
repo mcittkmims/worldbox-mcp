@@ -129,11 +129,14 @@ Pause or resume the simulation.
 
 ## set_speed
 
-Set the game speed. Ids come from list_assets library='time_scales' (slow_mo, x1 ... x40).
+Set the game speed. Pass a built-in id from list_assets library='time_scales' (slow_mo, x1 ... x40), a custom shorthand like x100 or x500 (up to x2000), or explicit multiplier/ticks values. Raising ticks keeps unit AI clean while fast-forwarding centuries.
 
 | Option | Type | Required | Meaning |
 |---|---|---|---|
-| `id` | string | yes | Speed id, e.g. x5. |
+| `id` | string |  | Built-in speed id (e.g. x5, x40) or custom shorthand like x100, x500 (0.1 to 2000). |
+| `multiplier` | number |  | Custom per-tick time multiplier (0.1 to 100; vanilla x40 uses 20). |
+| `ticks` | integer |  | Custom simulation ticks per frame (1 to 200; vanilla x40 uses 2). Effective speed is multiplier * ticks. |
+| `render_skip` | boolean |  | Skip intermediate render frames while fast-forwarding (default true when effective speed > 40). |
 
 ## run
 
@@ -143,7 +146,7 @@ Unpause and let the world run for a number of in-game months or real seconds, th
 |---|---|---|---|
 | `months` | number |  | In-game months to run (12 per year). |
 | `seconds` | number |  | Real seconds to run. |
-| `speed` | string |  | Optional speed id to set first. |
+| `speed` | string |  | Optional speed id to set first (e.g. x5, x40, or custom x200). |
 | `pause_after` | boolean |  | Pause when done (default true). |
 | `timeout` | number |  | Give up after this many real seconds (default 300). |
 

@@ -30,7 +30,7 @@ Take a `screenshot` before recording. It is the cheapest way to catch a wrong ca
 - Creatures: `spawn_unit` for any species; `edit_unit` for traits, stats, statuses, names; `set_gene` for DNA; `edit_items` and `edit_item` for equipment.
 - Civilisations: `list_meta` and `edit_meta` (kingdoms, cities, cultures, religions, clans, alliances, wars and more), `diplomacy`, `start_plot`, `set_world_law`, `set_age`, `trigger_disaster`.
 - Anything without its own tool: `get_fields` and `set_field` read and write the game's own data on an object.
-- Time: `set_speed`, `pause`, `run months=...` or `run seconds=...`.
+- Time: `set_speed` (built-in ids `slow_mo`..`x40`, custom shorthands like `x100`–`x2000`, or explicit `multiplier` & `ticks`), `pause`, `run months=...` or `run seconds=...`. Use high custom speeds (`x100`–`x500`) to fast-forward centuries during setup; return to `x1`–`x5` before filming.
 - Keep work safe: `save_world name=...` writes to this server's own folder; `load_world` brings it back. Player save slots are written only when `slot` is given.
 
 ## Filming

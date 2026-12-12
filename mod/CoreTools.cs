@@ -41,11 +41,15 @@ namespace WorldBoxMcp
 
             Registry.Add("pause", "Pause or resume the simulation.", true, a => { Config.paused = Args.Bool(a, "paused", true); return Status(); },
                 P.Bool("paused", "true to pause, false to resume.", true));
-            Registry.Add("set_speed", "Set the game speed. Ids come from list_assets library='time_scales' (slow_mo, x1 ... x40).", true,
-                a => { SetSpeed(Args.Need(a, "id")); return Status(); }, P.Str("id", "Speed id, e.g. x5.", true));
+            Registry.Add("set_speed", "Set the game speed. Pass a built-in id from list_assets library='time_scales' (slow_mo, x1 ... x40), a custom shorthand like x100 or x500 (up to x2000), or explicit multiplier/ticks values. Raising ticks keeps unit AI clean while fast-forwarding centuries.", true,
+                a => SetSpeedTool(a),
+                P.Str("id", "Built-in speed id (e.g. x5, x40) or custom shorthand like x100, x500 (0.1 to 2000)."),
+                P.Num("multiplier", "Custom per-tick time multiplier (0.1 to 100; vanilla x40 uses 20)."),
+                P.Int("ticks", "Custom simulation ticks per frame (1 to 200; vanilla x40 uses 2). Effective speed is multiplier * ticks."),
+                P.Bool("render_skip", "Skip intermediate render frames while fast-forwarding (default true when effective speed > 40)."));
             Registry.Add("run", "Unpause and let the world run for a number of in-game months or real seconds, then pause again.", true, a => Run(a),
                 P.Num("months", "In-game months to run (12 per year)."), P.Num("seconds", "Real seconds to run."),
-                P.Str("speed", "Optional speed id to set first."), P.Bool("pause_after", "Pause when done (default true)."),
+                P.Str("speed", "Optional speed id to set first (e.g. x5, x40, or custom x200)."), P.Bool("pause_after", "Pause when done (default true)."),
                 P.Num("timeout", "Give up after this many real seconds (default 300)."));
 
             Registry.Add("camera_get", "Camera position (in map tiles), zoom, and zoom limits.", true, a => CameraGet());
@@ -284,10 +288,112 @@ namespace WorldBoxMcp
 
         // ---------- time ----------
 
+        static JObject SetSpeedTool(JObject a)
+        {
+            bool hasId = Args.Has(a, "id");
+            bool hasMult = Args.Has(a, "multiplier");
+            bool hasTicks = Args.Has(a, "ticks");
+            bool hasSkip = Args.Has(a, "render_skip");
+            if (!hasId && !hasMult && !hasTicks)
+                throw new ArgumentException("give id (e.g. 'x5', 'x40', 'x200') or multiplier/ticks");
+
+            if (hasId && !hasMult && !hasTicks && !hasSkip)
+            {
+                SetSpeed(Args.Str(a, "id"));
+            }
+            else
+            {
+                float mult = hasMult ? Args.Num(a, "multiplier", 20f) : 20f;
+                int ticks = hasTicks ? Args.Int(a, "ticks", 1) : 1;
+                if (hasId)
+                {
+                    string id = Args.Str(a, "id");
+                    WorldTimeScaleAsset stock = AssetManager.time_scales.get(id);
+                    if (stock != null)
+                    {
+                        if (!hasMult) mult = stock.multiplier;
+                        if (!hasTicks) ticks = stock.ticks;
+                    }
+                    else
+                    {
+                        float target = ParseCustomSpeed(id);
+                        if (!hasMult && !hasTicks) SplitSpeed(target, out mult, out ticks);
+                        else if (!hasMult) mult = target / Math.Max(1, ticks);
+                        else if (!hasTicks) ticks = Math.Max(1, (int)Math.Round(target / Math.Max(0.1f, mult)));
+                    }
+                }
+                bool skip = hasSkip ? Args.Bool(a, "render_skip", false) : (mult * ticks > 40f);
+                ApplyCustomSpeed(mult, ticks, skip);
+            }
+
+            JObject o = Status();
+            if (Config.time_scale_asset != null)
+            {
+                o["speed_multiplier"] = Config.time_scale_asset.multiplier;
+                o["speed_ticks"] = Config.time_scale_asset.ticks;
+                o["effective_speed"] = Math.Round(Config.time_scale_asset.multiplier * Config.time_scale_asset.ticks, 2);
+                o["render_skip"] = Config.time_scale_asset.render_skip;
+            }
+            return o;
+        }
+
         static void SetSpeed(string id)
         {
-            if (AssetManager.time_scales.get(id) == null) throw new ArgumentException("unknown speed: " + id + " (see list_assets library='time_scales')");
-            Config.setWorldSpeed(id);
+            if (AssetManager.time_scales.get(id) != null)
+            {
+                Config.setWorldSpeed(id);
+                return;
+            }
+            float target = ParseCustomSpeed(id);
+            SplitSpeed(target, out float mult, out int ticks);
+            ApplyCustomSpeed(mult, ticks, target > 40f);
+        }
+
+        static float ParseCustomSpeed(string id)
+        {
+            if (!string.IsNullOrEmpty(id) && (id[0] == 'x' || id[0] == 'X') &&
+                float.TryParse(id.Substring(1), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float val))
+            {
+                if (val < 0.1f || val > 2000f)
+                    throw new ArgumentException("custom speed must be between x0.1 and x2000, got: " + id);
+                return val;
+            }
+            throw new ArgumentException("unknown speed: " + id + " (use list_assets library='time_scales' or custom x<number> up to x2000)");
+        }
+
+        static void SplitSpeed(float target, out float mult, out int ticks)
+        {
+            // Keep per-tick multiplier <= 20 (same as vanilla x40) whenever possible so unit AI stays smooth.
+            if (target <= 20f)
+            {
+                mult = target;
+                ticks = 1;
+            }
+            else
+            {
+                ticks = Math.Min(100, Math.Max(1, (int)Math.Ceiling(target / 20f)));
+                mult = target / ticks;
+            }
+        }
+
+        static void ApplyCustomSpeed(float mult, int ticks, bool renderSkip)
+        {
+            if (mult < 0.1f || mult > 100f) throw new ArgumentException("multiplier must be between 0.1 and 100");
+            if (ticks < 1 || ticks > 200) throw new ArgumentException("ticks must be between 1 and 200");
+            float eff = mult * ticks;
+            string label = "x" + (Math.Abs(eff - Math.Round(eff)) < 0.01f ? ((int)Math.Round(eff)).ToString() : eff.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
+            var custom = new WorldTimeScaleAsset
+            {
+                id = label,
+                locale_key = "speed_x40",
+                multiplier = mult,
+                ticks = ticks,
+                conway_ticks = Math.Min(200, Math.Max(1, (int)Math.Round(eff))),
+                sonic = eff >= 20f,
+                render_skip = renderSkip,
+                path_icon = "ui/Icons/iconClockXSonic",
+            };
+            Config.setWorldSpeed(custom);
         }
 
         static object Run(JObject a)
