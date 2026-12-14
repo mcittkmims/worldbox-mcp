@@ -74,6 +74,7 @@ namespace WorldBoxMcp
             InputTools.Register();
             SafetyTools.Register();
             UiTools.Register();
+            DeterminismTools.Register();
 
             Registry.Add("debug_list", "List the game's hidden debug-menu options and whether each is on.", false, a => DebugList(Args.Str(a, "contains")),
                 P.Str("contains", "Only options containing this text."));
@@ -90,6 +91,9 @@ namespace WorldBoxMcp
         }
 
         // ---------- session ----------
+
+        public static JObject StatusPublic() { return Status(); }
+        public static void SetSpeedPublic(string id) { SetSpeed(id); }
 
         static JObject Status()
         {

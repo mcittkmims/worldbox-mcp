@@ -37,11 +37,40 @@ namespace WorldBoxMcp
         TcpListener _listener;
         volatile bool _running;
 
+        static bool _resolverRegistered;
+
+        static void RegisterEmbeddedAssemblyResolver()
+        {
+            if (_resolverRegistered) return;
+            _resolverRegistered = true;
+            AppDomain.CurrentDomain.AssemblyResolve += (sender, args) =>
+            {
+                if (args.Name != null && args.Name.StartsWith("0Harmony", StringComparison.OrdinalIgnoreCase))
+                {
+                    using (Stream s = typeof(WorldBoxMod).Assembly.GetManifestResourceStream("WorldBoxMcp.0Harmony.dll"))
+                    {
+                        if (s == null) return null;
+                        byte[] buf = new byte[s.Length];
+                        int read = 0;
+                        while (read < buf.Length)
+                        {
+                            int n = s.Read(buf, read, buf.Length - read);
+                            if (n <= 0) break;
+                            read += n;
+                        }
+                        return Assembly.Load(buf);
+                    }
+                }
+                return null;
+            };
+        }
+
         void Awake()
         {
             Instance = this;
             try
             {
+                RegisterEmbeddedAssemblyResolver();
                 Application.runInBackground = true;
                 CoreTools.Register();
                 SafetyTools.Snapshot();
@@ -131,6 +160,7 @@ namespace WorldBoxMcp
         {
             FrameAt[FrameIndex % FrameLog] = Time.realtimeSinceStartup; FrameMs[FrameIndex % FrameLog] = Time.unscaledDeltaTime * 1000f; FrameIndex++;
             if (Time.unscaledDeltaTime > 0f) Fps = Fps <= 0f ? 1f / Time.unscaledDeltaTime : Mathf.Lerp(Fps, 1f / Time.unscaledDeltaTime, 0.06f);
+            DeterminismTools.OnFrameUpdate(false);
             int budget = 64;
             while (budget-- > 0 && _queue.TryDequeue(out Request req))
             {
@@ -165,6 +195,7 @@ namespace WorldBoxMcp
 
         void LateUpdate()
         {
+            DeterminismTools.OnFrameUpdate(true);
             for (int i = _frameJobs.Count - 1; i >= 0; i--)
             {
                 bool finished;

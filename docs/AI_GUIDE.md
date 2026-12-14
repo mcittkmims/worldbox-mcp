@@ -57,6 +57,7 @@ Take a `screenshot` before recording. It is the cheapest way to catch a wrong ca
 - `constant_fps=60` rewrites the file with even frame spacing for editing software (needs ffmpeg).
 - For free-form recording use `record_start` and `record_stop` and make calls in between. Step timing is then only as exact as your calls.
 - Videos land in `out/` (or `WORLDBOX_MCP_OUT`). `screenshot` and `minimap` are returned directly as inline images (and cached in Unity's temporary directory).
+- **Multi-angle deterministic replays:** Enable `set_deterministic enabled=true seed=42 fps=60` before `load_world`, scout exact frame windows with `step_frames`, then reload the same checkpoint to film identical action from multiple camera angles (wide map, close-up melee, hero follow). See [`DETERMINISM.md`](DETERMINISM.md) for architecture and details.
 
 ## Showing the hand at work
 
@@ -84,7 +85,7 @@ Direct tools and real input reach the same result. Use direct tools to prepare a
 
 ## Leave things as you found them
 
-`session_changes` shows what differs from the player's own settings; `restore_settings` puts them back (settings, window, rain selections). `quit_game` restores first. Do this at the end of a session.
+`session_changes` shows what differs from the player's own settings; `restore_settings` puts them back (settings, window, rain selections, and turns off deterministic mode if enabled). `quit_game` restores first. Do this at the end of a session.
 
 ## Hard limits
 

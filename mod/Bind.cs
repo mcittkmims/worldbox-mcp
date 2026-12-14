@@ -149,6 +149,10 @@ namespace WorldBoxMcp
         public static readonly Member SaveManagerInstance = M("MapBox", "save_manager");
         public static readonly Member LoadWorld = M("SaveManager", "loadWorld");
         public static readonly Member ErrorNum = M("LogHandler", "errorNum");
+        public static readonly Member RandySeed = M("Randy", "_seed");
+        public static readonly Member TimerNutritionDecay = M("MapBox", "timer_nutrition_decay");
+        public static readonly Member GameStats = M("MapBox", "game_stats");
+        public static readonly Member GameStatsData = M("GameStats", "data");
 
         public static JObject Report()
         {

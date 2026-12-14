@@ -152,8 +152,10 @@ namespace WorldBoxMcp
             string path = PathFor(a, out label);
             if (SaveManager.getSavePath(path) == null) throw new ArgumentException("there is no save at " + label + " (see list_saves)");
             ScrollWindow.hideAllEvent(false);
+            DeterminismTools.OnBeforeLoadWorld();
             object manager = Bind.SaveManagerInstance.Get(MapBox.instance);
             Bind.LoadWorld.Call(manager, path, false);
+            DeterminismTools.OnLoadQueued();
             float started = Time.realtimeSinceStartup;
             int errors = CoreTools.GameErrors();
             return new Pending
@@ -163,6 +165,7 @@ namespace WorldBoxMcp
                 Poll = () =>
                 {
                     if (!Game.WorldReady()) return null;
+                    DeterminismTools.OnAfterLoadWorld();
                     return new JObject
                     {
                         ["loaded"] = label, ["width"] = MapBox.width, ["height"] = MapBox.height,

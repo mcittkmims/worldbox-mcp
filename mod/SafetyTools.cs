@@ -117,6 +117,7 @@ namespace WorldBoxMcp
             }
             if (Config.time_scale_asset != null && AssetManager.time_scales.get(Config.time_scale_asset.id) == null)
                 Config.setWorldSpeed("x1");
+            DeterminismTools.Disable();
             // The game may have written the changed values to its settings file meanwhile; write the restored ones.
             if ((int)before["changed"] > 0) PlayerConfig.saveData();
             return new JObject { ["restored"] = before, ["left_changed"] = (int)Changes()["changed"] - (before["window"] != null ? 1 : 0) };

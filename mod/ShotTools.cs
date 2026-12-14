@@ -63,12 +63,15 @@ namespace WorldBoxMcp
             float duration = Args.Num(a, "duration", steps[steps.Count - 1].At + 1f);
             bool pauseAfter = Args.Bool(a, "pause_after", true);
             float start = Time.realtimeSinceStartup;
+            int timelineFrames = 0;
+            bool detClock = DeterminismTools.Enabled && DeterminismTools.Fps > 0;
             int errors = CoreTools.GameErrors();
             bool done = false;
             _running = true;
             WorldBoxMod.Instance.AddFrameJob(() =>
             {
-                float now = Time.realtimeSinceStartup - start;
+                float now = detClock ? (timelineFrames / (float)DeterminismTools.Fps) : (Time.realtimeSinceStartup - start);
+                timelineFrames++;
                 bool waiting = false;
                 foreach (Step s in steps)
                 {

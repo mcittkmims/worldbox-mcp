@@ -6,7 +6,7 @@
 
 [![Platform: macOS 15+](https://img.shields.io/badge/macOS-15%2B-000000?logo=apple&logoColor=white)](#requirements)
 [![WorldBox 0.51.2](https://img.shields.io/badge/WorldBox-0.51.2-2e7d32)](#keeping-up-with-worldbox-updates)
-[![MCP Tools: 97](https://img.shields.io/badge/MCP_Tools-97-6366f1)](docs/TOOLS.md)
+[![MCP Tools: 99](https://img.shields.io/badge/MCP_Tools-99-6366f1)](docs/TOOLS.md)
 [![Stack](https://img.shields.io/badge/C%23_%C2%B7_TypeScript_%C2%B7_Swift-334155)](#architecture)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0ea5e9)](LICENSE)
 
@@ -20,7 +20,7 @@ WorldBox MCP connects AI assistants (Claude, Cursor, and any MCP-compatible clie
 
 ## What It Can Do
 
-All **97 tools** discover powers, creatures, traits, items, world laws, speeds, and windows directly from the running game's runtime registries — so new game content and third-party mods appear automatically.
+All **99 tools** discover powers, creatures, traits, items, world laws, speeds, and windows directly from the running game's runtime registries — so new game content and third-party mods appear automatically.
 
 | Domain | Capabilities |
 |---|---|
@@ -31,6 +31,7 @@ All **97 tools** discover powers, creatures, traits, items, world laws, speeds, 
 | **Camera & Windowing** | Cut, glide, or track individual units; show/hide the game HUD; resize to exact pixel dimensions (`1080×1920`, `1080×1080`, `1920×1080`, `vertical`/`square`/`wide`, or `fullscreen`) |
 | **Real Mouse & Keyboard** | Drive features WorldBox reads directly from OS input (`magnet`, `bowling_ball`, `finger_flick`, Crabzilla, unit possession) and click map tiles or live UI elements with a visible cursor |
 | **Synchronized Video** | Record MP4 with game audio via ScreenCaptureKit (`run_shot` executes frame-timed tool timelines + real input in one call, with optional `constant_fps` rewrite for editors) |
+| **Deterministic Replay** | Bit-exact multi-angle simulation replays across save reloads, variable pauses, and any camera zoom/pan via runtime Harmony patches (`set_deterministic`, `step_frames`; see [docs/DETERMINISM.md](docs/DETERMINISM.md)) |
 | **Forward Compatibility** | Runtime reflection health-check (`compatibility`), ID snapshot diffing across game updates, and automatic settings snapshot/restore |
 
 ## Architecture
@@ -46,7 +47,7 @@ flowchart LR
     Inp -.-> Game
 ```
 
-- **`mod/` (C#, `netstandard2.1`)** — Loaded by WorldBox's built-in mod loader. Runs requests on Unity's main thread, reflects non-public internals cleanly through `Bind.cs`, and serves 90 game tools over loopback TCP (`127.0.0.1:47017`).
+- **`mod/` (C#, `netstandard2.1`)** — Loaded by WorldBox's built-in mod loader. Runs requests on Unity's main thread, reflects non-public internals cleanly through `Bind.cs`, embeds `Lib.Harmony 2.2.2` for optional deterministic replay mode (leaving Steam's `Assembly-CSharp.dll` untouched), and serves 92 game tools over loopback TCP (`127.0.0.1:47017`).
 - **`server/` (TypeScript / Node.js)** — Standard stdio MCP server. Passes through the mod's tool manifest (with local caching and live `tools/list_changed` refresh on launch), exposes AI documentation as MCP resources, and adds 7 out-of-process tools (`launch_game`, `focus_game`, `record`, `record_start`, `record_stop`, `run_shot`, `real_input`).
 - **`recorder/` (Swift)** — Two lightweight native macOS binaries: `wbrec` (ScreenCaptureKit `SCRecordingOutput` window + system audio capture) and `wbinput` (clock-interpolated `CGEvent` mouse/keyboard control).
 
@@ -127,7 +128,7 @@ Usage guidance for AI models is intentionally kept **separate from this README**
 - **Automatic Handshake Instructions** — On connect, the server sends concise operational instructions (`InitializeResult.instructions`) covering startup, dynamic ID discovery, coordinates, filming, real input, and cleanup.
 - **MCP Resources** — Clients can read two built-in Markdown resources over MCP at any time (even before the game is launched):
   - `worldbox://guide` — Full workflow guide ([docs/AI_GUIDE.md](docs/AI_GUIDE.md))
-  - `worldbox://tools` — Complete 97-tool schema reference ([docs/TOOLS.md](docs/TOOLS.md))
+  - `worldbox://tools` — Complete 99-tool schema reference ([docs/TOOLS.md](docs/TOOLS.md))
 - **Self-Describing Tool Schemas** — Every tool exposes typed JSON schemas and rejects unknown option names with the valid ones listed.
 
 If you are wiring a custom agent framework that does not read MCP resources automatically, pass [docs/AI_GUIDE.md](docs/AI_GUIDE.md) as context.
@@ -172,13 +173,14 @@ WorldBox MCP is built to survive and diagnose game updates cleanly:
 
 ```text
 worldbox-mcp/
-├── mod/                  # In-game C# mod (WorldBoxMcp.csproj + 15 tool modules)
+├── mod/                  # In-game C# mod (WorldBoxMcp.csproj + 17 C# source modules)
 ├── server/               # TypeScript MCP server (stdio transport + local tools & resources)
 ├── recorder/             # Native macOS Swift helpers (ScreenCaptureKit + CGEvent)
 ├── scripts/              # build.sh, restart_game.sh, wb.py, snapshot_names.py, gen_tool_docs.mjs
 └── docs/
     ├── AI_GUIDE.md       # Model-facing workflow guide (also served as worldbox://guide)
-    ├── TOOLS.md          # Generated 97-tool reference (also served as worldbox://tools)
+    ├── TOOLS.md          # Generated 99-tool reference (also served as worldbox://tools)
+    ├── DETERMINISM.md    # Runtime Harmony deterministic replay architecture & verification
     └── coverage/
         └── names-0.51.2.json  # ID-only baseline snapshot for game-update diffing
 ```
